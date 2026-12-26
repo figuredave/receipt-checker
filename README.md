@@ -1,5 +1,7 @@
 # RECEIPT CHECKER — verify the claims before the money moves
 
+*Technical name: Claim-to-source reconciliation (three-way match).*
+
 ![Receipt Checker](receipt-checker.png)
 
 
