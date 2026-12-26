@@ -55,28 +55,38 @@ def check(listing, source):
             continue
         claim = listing[field]
         if field not in source:
-            rows.append((field.upper(), "FAIL",
-                         "claimed %r - no source reading for this field"
-                         % (claim,)))
+            verdict = "FAIL"
+            evidence = ("claimed %r - no source reading for this field"
+                        % (claim,))
             bad += 1
         elif norm(claim) == norm(source[field]):
-            rows.append((field.upper(), "PASS",
-                         "source agrees: %r" % (source[field],)))
+            verdict = "PASS"
+            evidence = "source agrees: %r" % (source[field],)
         else:
-            rows.append((field.upper(), "FAIL",
-                         "claimed %r - source says %r"
-                         % (claim, source[field])))
+            verdict = "FAIL"
+            evidence = ("claimed %r - source says %r"
+                        % (claim, source[field]))
             bad += 1
+        rows.append((field.upper(), verdict, evidence))
     facts = {norm(x) for x in source.get("facts", [])}
     for claim in listing.get("claims", []):
         if norm(claim) in facts:
-            rows.append(("CLAIM", "PASS", "backed at the source: %r"
-                         % (claim,)))
+            verdict = "PASS"
+            evidence = "backed at the source: %r" % (claim,)
         else:
-            rows.append(("CLAIM", "FAIL",
-                         "not in the source record: %r" % (claim,)))
+            verdict = "FAIL"
+            evidence = "not in the source record: %r" % (claim,)
             bad += 1
+        rows.append(("CLAIM", verdict, evidence))
     return rows, bad
+
+
+def not_run(reason):
+    """The NOT-RUN report: the reason and the RESULT line.
+    Returns the NOT-RUN exit code."""
+    print("NOT-RUN: %s" % reason)
+    print("RESULT: NOT-RUN - a checker measuring nothing proves nothing")
+    return 2
 
 
 def main(argv):
@@ -85,24 +95,22 @@ def main(argv):
         return 2
     try:
         listing = load(argv[1])
+    except Exception as exc:
+        print("RECEIPT CHECKER - claim check at the source")
+        return not_run("could not read the listing (%s)" % exc)
+    try:
         source = load(argv[2])
     except Exception as exc:
         print("RECEIPT CHECKER - claim check at the source")
-        print("NOT-RUN: could not read the %s (%s)"
-              % ("listing" if "listing" not in dir() else "source", exc))
-        print("RESULT: NOT-RUN - a checker measuring nothing proves nothing")
-        return 2
+        return not_run("could not read the source (%s)" % exc)
     if not source:
         print("RECEIPT CHECKER - claim check at the source")
-        print("NOT-RUN: the source record is empty - nothing to check against")
-        print("RESULT: NOT-RUN - a checker measuring nothing proves nothing")
-        return 2
+        return not_run("the source record is empty - "
+                       "nothing to check against")
     print("RECEIPT CHECKER - claim check at the source")
     rows, bad = check(listing, source)
     if not rows:
-        print("NOT-RUN: the listing makes no checkable claims")
-        print("RESULT: NOT-RUN - a checker measuring nothing proves nothing")
-        return 2
+        return not_run("the listing makes no checkable claims")
     for name, verdict, evidence in rows:
         print("%-9s %-4s  %s" % (name, verdict, evidence))
     if bad:
