@@ -103,6 +103,18 @@ def main(argv):
     except Exception as exc:
         print("RECEIPT CHECKER - claim check at the source")
         return not_run("could not read the source (%s)" % exc)
+    if not isinstance(listing, dict) or not isinstance(source, dict):
+        print("RECEIPT CHECKER - claim check at the source")
+        return not_run("the listing and the source must each be a JSON "
+                       "object of fields - one of them is not")
+    if "claims" in listing and not isinstance(listing["claims"], list):
+        print("RECEIPT CHECKER - claim check at the source")
+        return not_run("the listing's claims are not a list - "
+                       "claims cannot be read one by one")
+    if "facts" in source and not isinstance(source["facts"], list):
+        print("RECEIPT CHECKER - claim check at the source")
+        return not_run("the source's facts are not a list - "
+                       "facts cannot be read one by one")
     if not source:
         print("RECEIPT CHECKER - claim check at the source")
         return not_run("the source record is empty - "
